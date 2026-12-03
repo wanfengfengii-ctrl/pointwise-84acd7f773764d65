@@ -13,6 +13,7 @@ from gesture.finish import finish_input
 from gesture.intake import append_input
 from gesture.requests import RequestIdentity
 from guide_errors import BusinessError, require_fields, require_id, require_text, require_text_list
+from handoff_service import issue_handoff, resume_handoff
 from playback.live_view import get_history
 from review.lookup import get_review
 from session.closing import close_session
@@ -78,6 +79,30 @@ def _close(db, body):
     return 200, {"session_id": session_id, "review_id": close_session(db, session_id)}
 
 
+def _handoff(db, body):
+    require_fields(body, ("session_id", "stream_id", "request_id",
+                          "target_station_id", "target_session_id"))
+    session_id = require_id(body["session_id"], "session_id")
+    stream_id = require_text(body["stream_id"], "stream_id")
+    request_id = require_text(body["request_id"], "request_id")
+    target_station_id = require_text(body["target_station_id"], "target_station_id")
+    target_session_id = require_id(body["target_session_id"], "target_session_id")
+    return issue_handoff(
+        db, session_id=session_id, stream_id=stream_id, request_id=request_id,
+        target_station_id=target_station_id, target_session_id=target_session_id,
+    )
+
+
+def _resume(db, body):
+    require_fields(body, ("session_id", "request_id", "ticket"))
+    session_id = require_id(body["session_id"], "session_id")
+    request_id = require_text(body["request_id"], "request_id")
+    ticket = body["ticket"]
+    if not isinstance(ticket, dict):
+        raise BusinessError(400, "invalid_ticket", "ticket must be a JSON object")
+    return resume_handoff(db, session_id=session_id, request_id=request_id, ticket=ticket)
+
+
 def _query_id(value, field):
     if not value.isascii() or not value.isdecimal() or len(value) > 19:
         raise BusinessError(400, "invalid_id", "Expected a positive decimal identifier", field=field)
@@ -102,6 +127,7 @@ def _review(db, query):
 POST_ROUTES = {
     "/draft": _draft, "/proof": _proof, "/release": _release, "/open": _open,
     "/append": _append, "/finish": _finish, "/close": _close,
+    "/handoff": _handoff, "/resume": _resume,
 }
 GET_ROUTES = {"/history": _history, "/review": _review}
 

@@ -5,6 +5,7 @@ from edition.drafts import DRAFT_SCHEMA
 from edition.release import RELEASE_SCHEMA
 from gesture.requests import REQUEST_SCHEMA
 from gesture.streams import STREAM_SCHEMA
+from handoff_store import HANDOFF_SCHEMA
 from playback.progress import OUTPUT_SCHEMA
 from playback.receipts import RECEIPT_SCHEMA
 from review.closeout import REVIEW_SCHEMA
@@ -14,6 +15,7 @@ from session.install import INSTALL_SCHEMA
 SCHEMA = (
     DRAFT_SCHEMA, RELEASE_SCHEMA, INSTALL_SCHEMA, *SESSION_SCHEMA,
     REQUEST_SCHEMA, *STREAM_SCHEMA, OUTPUT_SCHEMA, RECEIPT_SCHEMA, REVIEW_SCHEMA,
+    *HANDOFF_SCHEMA,
 )
 
 

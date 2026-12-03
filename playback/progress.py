@@ -13,8 +13,6 @@ CREATE TABLE IF NOT EXISTS spoken_cues (
     PRIMARY KEY (session_id, sequence),
     UNIQUE (session_id, stream_id, position),
     FOREIGN KEY (session_id, version_id) REFERENCES sessions(id, version_id),
-    FOREIGN KEY (session_id, stream_id, input_position)
-        REFERENCES accepted_inputs(session_id, stream_id, position),
     FOREIGN KEY (session_id, request_id) REFERENCES requests(session_id, request_id)
 )
 """
@@ -72,3 +70,33 @@ def read_session_outputs(db, session_id):
         (session_id,),
     )
     return tuple(SpokenCue(**dict(row)) for row in rows)
+
+
+def store_positioned_batch(db, session_id, stream_id, version_id, request_id,
+                           first_position, texts, input_position):
+    """Store a batch whose stream positions and input position may be continuation offsets."""
+    if not texts:
+        return ()
+    last = db.execute(
+        "SELECT COALESCE(MAX(sequence), 0) AS last FROM spoken_cues WHERE session_id = ?",
+        (session_id,),
+    ).fetchone()["last"]
+    entries = tuple(
+        SpokenCue(stream_id, first_position + offset, last + offset + 1,
+                  text, version_id, request_id, input_position)
+        for offset, text in enumerate(texts)
+    )
+    db.executemany(
+        """INSERT INTO spoken_cues(session_id, stream_id, position, sequence, text, version_id,
+                                   request_id, input_position) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        [(session_id, cue.stream_id, cue.position, cue.sequence, cue.text,
+          cue.version_id, cue.request_id, cue.input_position) for cue in entries],
+    )
+    return entries
+
+
+def store_handoff_batch(db, binding, stream, request_id, first_position, texts, input_position):
+    return store_positioned_batch(
+        db, binding.session_id, stream.stream_id, binding.version_id, request_id,
+        first_position, texts, input_position,
+    )

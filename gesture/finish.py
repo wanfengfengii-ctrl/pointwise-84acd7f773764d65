@@ -3,6 +3,7 @@ from gesture.alternatives import interpret_input
 from gesture.requests import process_request
 from gesture.streams import load_stream, record_finish
 from guide_errors import BusinessError
+from handoff_playback import handoff_finish
 from playback.delivery import deliver_cues
 from playback.receipts import gesture_result
 from session.binding import load_binding, require_active_session
@@ -19,6 +20,8 @@ def finish_input(db, identity):
         if stream.state != "open":
             raise BusinessError(409, "stream_finished", "Stream has already finished")
         release = load_release(db, binding.version_id)
+        if stream.handoff_id is not None:
+            return handoff_finish(db, binding, identity, release, stream)
         explanation = interpret_input(release, stream.symbols, finished=True)
         if explanation is None:
             raise BusinessError(422, "no_complete_interpretation", "Input has no complete interpretation")

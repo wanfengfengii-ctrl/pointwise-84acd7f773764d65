@@ -4,6 +4,7 @@ from gesture.alternatives import interpret_input
 from gesture.requests import process_request
 from gesture.streams import append_symbol, load_stream
 from guide_errors import BusinessError
+from handoff_playback import handoff_append
 from playback.delivery import deliver_cues
 from playback.receipts import gesture_result
 from session.binding import load_binding, require_active_session
@@ -18,6 +19,8 @@ def append_input(db, identity):
         prior = load_stream(db, binding.session_id, identity.stream_id)
         if prior is not None and prior.state != "open":
             raise BusinessError(409, "stream_finished", "Stream has already finished")
+        if prior is not None and prior.handoff_id is not None:
+            return handoff_append(db, binding, identity, release, prior)
         require_known_symbols((identity.symbol,), set(release.symbols))
         previous = () if prior is None else prior.symbols
         candidate = previous + (identity.symbol,)
