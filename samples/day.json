@@ -1,0 +1,5 @@
+[
+  {"station_id": "入场触读台", "stream_id": "边缘", "symbols": ["t"]},
+  {"station_id": "纹样触读台", "stream_id": "短串", "symbols": ["x", "y"]},
+  {"station_id": "图形触读台", "stream_id": "续串", "symbols": ["x", "y", "z"]}
+]

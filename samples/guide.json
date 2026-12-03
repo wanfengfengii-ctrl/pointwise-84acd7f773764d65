@@ -1,0 +1,10 @@
+{
+  "symbols": ["x", "y", "z", "t", "q"],
+  "cues": {"G": "G", "H": "H", "K": "K", "T": "沿着凸起的边缘向右触摸。"},
+  "rules": [
+    {"symbols": ["x"], "cues": ["G"]},
+    {"symbols": ["x", "y"], "cues": ["G", "H"]},
+    {"symbols": ["y", "z"], "cues": ["K"]},
+    {"symbols": ["t"], "cues": ["T"]}
+  ]
+}
